@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFIT Public Radio Crossword</title>
+<style>
+  /* ===== Change these colors to match the website ===== */
+  .wfitxw {
+    --xw-accent: #0b5394;        /* buttons, active word highlight border */
+    --xw-word: #d6e6f7;          /* highlighted word */
+    --xw-cell: #ffd966;          /* current cell */
+    --xw-correct: #2e7d32;
+    --xw-wrong: #c62828;
+    --xw-text: #1a1a1a;
+    --xw-muted: #5f6368;
+    --xw-bg: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--xw-text);
+    background: var(--xw-bg);
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+  .wfitxw * { box-sizing: border-box; }
+  .wfitxw h2 { margin: 0 0 2px; font-size: 1.6rem; text-align: center; }
+  .wfitxw .xw-sub { text-align: center; color: var(--xw-muted); margin: 0 0 14px; font-size: .95rem; }
+  .wfitxw .xw-main { display: flex; gap: 24px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  .wfitxw .xw-left { flex: 0 1 405px; width: 100%; max-width: 405px; }
+  .wfitxw .xw-current {
+    background: var(--xw-word); border-left: 4px solid var(--xw-accent);
+    padding: 8px 10px; margin-bottom: 10px; min-height: 2.6em; font-size: .95rem;
+  }
+  .wfitxw .xw-grid {
+    display: grid; grid-template-columns: repeat(9, 1fr);
+    border: 2px solid #000; background: #000; gap: 1px; width: 100%; aspect-ratio: 1;
+  }
+  .wfitxw .xw-cell { position: relative; background: #fff; }
+  .wfitxw .xw-cell.xw-black { background: #000; }
+  .wfitxw .xw-cell input {
+    width: 100%; height: 100%; border: 0; margin: 0; padding: 12% 0 0; background: transparent;
+    text-align: center; text-transform: uppercase; font-weight: bold; color: var(--xw-text);
+    font-size: clamp(14px, 4.6vw, 22px); font-family: inherit; caret-color: transparent;
+    outline: none; border-radius: 0; -webkit-appearance: none; cursor: pointer;
+  }
+  .wfitxw .xw-cell.xw-inword { background: var(--xw-word); }
+  .wfitxw .xw-cell.xw-active { background: var(--xw-cell); }
+  .wfitxw .xw-cell.xw-wrong input { color: var(--xw-wrong); }
+  .wfitxw .xw-cell.xw-revealed input { color: var(--xw-accent); }
+  .wfitxw .xw-cell.xw-wrong::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top right, transparent 48%, var(--xw-wrong) 49%, var(--xw-wrong) 51%, transparent 52%);
+    opacity: .5; pointer-events: none;
+  }
+  .wfitxw .xw-num { position: absolute; top: 1px; left: 3px; font-size: clamp(8px, 2vw, 11px); pointer-events: none; }
+  .wfitxw .xw-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; justify-content: center; }
+  .wfitxw button {
+    font: inherit; font-size: .9rem; padding: 7px 12px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--xw-accent); background: #fff; color: var(--xw-accent);
+  }
+  .wfitxw button:hover, .wfitxw button:focus-visible { background: var(--xw-accent); color: #fff; }
+  .wfitxw .xw-clues { flex: 1 1 280px; display: flex; gap: 20px; flex-wrap: wrap; }
+  .wfitxw .xw-clues > div { flex: 1 1 200px; }
+  .wfitxw .xw-clues h3 { font-size: 1rem; margin: 0 0 6px; border-bottom: 2px solid var(--xw-text); padding-bottom: 3px; }
+  .wfitxw .xw-clues ol { list-style: none; margin: 0; padding: 0; }
+  .wfitxw .xw-clues li { padding: 5px 6px; cursor: pointer; font-size: .93rem; line-height: 1.3; border-radius: 3px; display: flex; gap: 6px; }
+  .wfitxw .xw-clues li b { min-width: 1.4em; }
+  .wfitxw .xw-clues li:hover { background: #f1f3f4; }
+  .wfitxw .xw-clues li.xw-sel { background: var(--xw-word); }
+  .wfitxw .xw-clues li.xw-done { color: var(--xw-muted); text-decoration: line-through; }
+  .wfitxw .xw-msg { text-align: center; font-weight: bold; margin-top: 10px; min-height: 1.3em; }
+  .wfitxw .xw-msg.xw-win { color: var(--xw-correct); font-size: 1.15rem; }
+  .wfitxw .xw-foot { text-align: center; color: var(--xw-muted); font-size: .8rem; margin-top: 14px; }
+</style>
+</head>
+<body style="margin:0">
+
+<!-- ===== WFIT Crossword: start of embeddable block ===== -->
+<div class="wfitxw" id="wfitxw">
+  <h2>Public Radio Crossword</h2>
+  <p class="xw-sub">A 9&times;9 puzzle about WFIT 89.5 FM and public radio</p>
+  <div class="xw-main">
+    <div class="xw-left">
+      <div class="xw-current" aria-live="polite"></div>
+      <div class="xw-grid" role="grid" aria-label="Crossword grid"></div>
+      <div class="xw-buttons">
+        <button type="button" data-act="check-word">Check word</button>
+        <button type="button" data-act="check-all">Check puzzle</button>
+        <button type="button" data-act="reveal-word">Reveal word</button>
+        <button type="button" data-act="reveal-all">Reveal all</button>
+        <button type="button" data-act="clear">Clear</button>
+      </div>
+      <div class="xw-msg" aria-live="polite"></div>
+    </div>
+    <div class="xw-clues">
+      <div><h3>Across</h3><ol data-dir="A"></ol></div>
+      <div><h3>Down</h3><ol data-dir="D"></ol></div>
+    </div>
+  </div>
+  <div class="xw-foot">Tap a square to start. Tap it again (or press Space) to switch between Across and Down.</div>
+</div>
+<script>
+(function () {
+  var GRID = [
+    "#FADEL#S#",
+    "C##E###U#",
+    "PANTHERS#",
+    "B##R###T#",
+    "##TOTEBAG",
+    "W##W###I#",
+    "FCC#CHANG",
+    "I######E#",
+    "TOTENBERG"
+  ];
+  var CLUES = {
+    FADEL: "Leila who helps wake up Morning Edition listeners",
+    PANTHERS: "Florida Tech teams, or Carolina\u2019s NFL club",
+    TOTEBAG: "Canvas thank-you gift that\u2019s a public radio clich\u00e9",
+    FCC: "Licenser of the airwaves (abbr.)",
+    CHANG: "Ailsa of All Things Considered",
+    TOTENBERG: "Nina who has covered the Supreme Court for NPR since 1975",
+    DETROW: "Scott who moved from weekend to weekday All Things Considered in 2025",
+    SUSTAINER: "Monthly donor, in public radio parlance",
+    CPB: "Funder created by the Public Broadcasting Act of 1967 (abbr.)",
+    WFIT: "Call letters at 89.5 on the Space Coast dial"
+  };
+
+  var N = 9;
+  var root = document.getElementById("wfitxw");
+  var gridEl = root.querySelector(".xw-grid");
+  var curEl = root.querySelector(".xw-current");
+  var msgEl = root.querySelector(".xw-msg");
+  var lists = { A: root.querySelector('ol[data-dir="A"]'), D: root.querySelector('ol[data-dir="D"]') };
+
+  function isL(r, c) { return r >= 0 && r < N && c >= 0 && c < N && GRID[r][c] !== "#"; }
+
+  // Build words and numbering
+  var cells = [], words = [], num = 0;
+  for (var r = 0; r < N; r++) {
+    cells.push([]);
+    for (var c = 0; c < N; c++) {
+      cells[r].push(null);
+      if (!isL(r, c)) continue;
+      var a = !isL(r, c - 1) && isL(r, c + 1), d = !isL(r - 1, c) && isL(r + 1, c);
+      if (a || d) num++;
+      [["A", a, 0, 1], ["D", d, 1, 0]].forEach(function (x) {
+        if (!x[1]) return;
+        var w = { dir: x[0], num: num, cells: [], answer: "" };
+        var rr = r, cc = c;
+        while (isL(rr, cc)) { w.cells.push([rr, cc]); w.answer += GRID[rr][cc]; rr += x[2]; cc += x[3]; }
+        w.clue = CLUES[w.answer] || "";
+        words.push(w);
+      });
+      cells[r][c] = { num: (a || d) ? num : null };
+    }
+  }
+
+  // Render grid
+  for (r = 0; r < N; r++) for (c = 0; c < N; c++) {
+    var div = document.createElement("div");
+    div.className = "xw-cell" + (isL(r, c) ? "" : " xw-black");
+    if (isL(r, c)) {
+      if (cells[r][c].num) {
+        var s = document.createElement("span"); s.className = "xw-num"; s.textContent = cells[r][c].num; div.appendChild(s);
+      }
+      var inp = document.createElement("input");
+      inp.setAttribute("maxlength", "1");
+      inp.setAttribute("autocomplete", "off");
+      inp.setAttribute("autocorrect", "off");
+      inp.setAttribute("autocapitalize", "characters");
+      inp.setAttribute("spellcheck", "false");
+      inp.setAttribute("aria-label", "Row " + (r + 1) + ", column " + (c + 1));
+      inp.dataset.r = r; inp.dataset.c = c;
+      div.appendChild(inp);
+      cells[r][c].el = div; cells[r][c].inp = inp; cells[r][c].words = {};
+    }
+    gridEl.appendChild(div);
+  }
+  words.forEach(function (w) {
+    w.cells.forEach(function (p) { cells[p[0]][p[1]].words[w.dir] = w; });
+    var li = document.createElement("li");
+    li.innerHTML = "<b>" + w.num + "</b><span></span>";
+    li.querySelector("span").textContent = w.clue + " (" + w.answer.length + ")";
+    li.addEventListener("click", function () { select(w.cells[0][0], w.cells[0][1], w.dir); });
+    w.li = li; lists[w.dir].appendChild(li);
+  });
+
+  var pos = null, dir = "A";
+
+  function firstEmpty(w) {
+    for (var i = 0; i < w.cells.length; i++) if (!val(w.cells[i][0], w.cells[i][1])) return i;
+    return 0;
+  }
+  function val(r, c) { return cells[r][c].inp.value.toUpperCase(); }
+  function word() { return pos && cells[pos[0]][pos[1]].words[dir]; }
+
+  function select(r, c, d) {
+    var cell = cells[r][c];
+    if (d && cell.words[d]) dir = d;
+    else if (!cell.words[dir]) dir = dir === "A" ? "D" : "A";
+    pos = [r, c];
+    cell.inp.focus({ preventScroll: true });
+    paint();
+  }
+
+  function paint() {
+    var w = word();
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (cells[r][c]) {
+      cells[r][c].el.classList.remove("xw-inword", "xw-active");
+    }
+    words.forEach(function (x) { x.li.classList.remove("xw-sel"); });
+    if (!w) { curEl.textContent = ""; return; }
+    w.cells.forEach(function (p) { cells[p[0]][p[1]].el.classList.add("xw-inword"); });
+    cells[pos[0]][pos[1]].el.classList.add("xw-active");
+    w.li.classList.add("xw-sel");
+    curEl.innerHTML = "<b></b> ";
+    curEl.querySelector("b").textContent = w.num + (w.dir === "A" ? " Across:" : " Down:");
+    curEl.appendChild(document.createTextNode(w.clue));
+  }
+
+  function step(delta) {
+    var w = word(); if (!w) return;
+    var i = indexIn(w) + delta;
+    if (i >= 0 && i < w.cells.length) select(w.cells[i][0], w.cells[i][1], w.dir);
+  }
+  function indexIn(w) {
+    for (var i = 0; i < w.cells.length; i++) if (w.cells[i][0] === pos[0] && w.cells[i][1] === pos[1]) return i;
+    return 0;
+  }
+  function nextWord(back) {
+    var w = word(), i = words.indexOf(w);
+    var ordered = words.filter(function (x) { return x.dir === "A"; }).concat(words.filter(function (x) { return x.dir === "D"; }));
+    i = ordered.indexOf(w) + (back ? -1 : 1);
+    i = (i + ordered.length) % ordered.length;
+    var n = ordered[i], k = firstEmpty(n);
+    select(n.cells[k][0], n.cells[k][1], n.dir);
+  }
+  function moveArrow(dr, dc) {
+    var r = pos[0] + dr, c = pos[1] + dc;
+    while (r >= 0 && r < N && c >= 0 && c < N) {
+      if (isL(r, c)) { select(r, c, dc ? "A" : "D"); return; }
+      r += dr; c += dc;
+    }
+  }
+
+  function clearMarks(r, c) { cells[r][c].el.classList.remove("xw-wrong"); }
+
+  gridEl.addEventListener("mousedown", function (e) {
+    var t = e.target.closest("input"); if (!t) return;
+    e.preventDefault();
+    var r = +t.dataset.r, c = +t.dataset.c;
+    if (pos && pos[0] === r && pos[1] === c) select(r, c, dir === "A" ? "D" : "A");
+    else select(r, c);
+  });
+  gridEl.addEventListener("focusin", function (e) {
+    var t = e.target.closest("input"); if (!t) return;
+    var r = +t.dataset.r, c = +t.dataset.c;
+    if (!pos || pos[0] !== r || pos[1] !== c) { pos = [r, c]; if (!cells[r][c].words[dir]) dir = dir === "A" ? "D" : "A"; paint(); }
+  });
+  gridEl.addEventListener("touchend", function (e) {
+    var t = e.target.closest("input"); if (!t) return;
+    var r = +t.dataset.r, c = +t.dataset.c;
+    if (pos && pos[0] === r && pos[1] === c && document.activeElement === t) { e.preventDefault(); select(r, c, dir === "A" ? "D" : "A"); }
+  });
+
+  gridEl.addEventListener("keydown", function (e) {
+    if (!pos) return;
+    var k = e.key;
+    if (k === "ArrowRight") { e.preventDefault(); moveArrow(0, 1); }
+    else if (k === "ArrowLeft") { e.preventDefault(); moveArrow(0, -1); }
+    else if (k === "ArrowDown") { e.preventDefault(); moveArrow(1, 0); }
+    else if (k === "ArrowUp") { e.preventDefault(); moveArrow(-1, 0); }
+    else if (k === " ") { e.preventDefault(); select(pos[0], pos[1], dir === "A" ? "D" : "A"); }
+    else if (k === "Tab" || k === "Enter") { e.preventDefault(); nextWord(e.shiftKey); }
+    else if (k === "Backspace") {
+      e.preventDefault();
+      var cell = cells[pos[0]][pos[1]];
+      if (cell.inp.value) { cell.inp.value = ""; clearMarks(pos[0], pos[1]); }
+      else { step(-1); var c2 = cells[pos[0]][pos[1]]; c2.inp.value = ""; clearMarks(pos[0], pos[1]); }
+      cell.el.classList.remove("xw-revealed");
+      update();
+    } else if (k === "Delete") {
+      e.preventDefault(); cells[pos[0]][pos[1]].inp.value = ""; clearMarks(pos[0], pos[1]); update();
+    } else if (/^[a-zA-Z]$/.test(k) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault(); typeLetter(k);
+    }
+  });
+  // Mobile keyboards often don't send usable keydown events; catch the input instead
+  gridEl.addEventListener("input", function (e) {
+    var t = e.target; var v = (t.value || "").replace(/[^a-zA-Z]/g, "");
+    var letter = v.slice(-1);
+    t.value = "";
+    if (letter) typeLetter(letter); else update();
+  });
+
+  function typeLetter(ch) {
+    var cell = cells[pos[0]][pos[1]];
+    cell.inp.value = ch.toUpperCase();
+    clearMarks(pos[0], pos[1]);
+    cell.el.classList.remove("xw-revealed");
+    var w = word(), i = indexIn(w);
+    // advance to the next square in the word
+    if (i + 1 < w.cells.length) select(w.cells[i + 1][0], w.cells[i + 1][1], w.dir);
+    update();
+  }
+
+  function update() {
+    var full = true, right = true;
+    words.forEach(function (w) {
+      var s = w.cells.map(function (p) { return val(p[0], p[1]); }).join("");
+      w.li.classList.toggle("xw-done", s.length === w.answer.length);
+    });
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (cells[r][c]) {
+      var v = val(r, c); if (!v) full = false; if (v !== GRID[r][c]) right = false;
+    }
+    msgEl.className = "xw-msg";
+    if (full && right) { msgEl.textContent = "You solved it! Thanks for listening to WFIT 89.5 FM."; msgEl.classList.add("xw-win"); }
+    else if (full) msgEl.textContent = "The grid is full, but something isn’t right yet.";
+    else msgEl.textContent = "";
+  }
+
+  function check(list) {
+    var bad = 0;
+    list.forEach(function (p) {
+      var v = val(p[0], p[1]);
+      if (v && v !== GRID[p[0]][p[1]]) { cells[p[0]][p[1]].el.classList.add("xw-wrong"); bad++; }
+    });
+    return bad;
+  }
+  function reveal(list) {
+    list.forEach(function (p) {
+      var cell = cells[p[0]][p[1]];
+      if (val(p[0], p[1]) !== GRID[p[0]][p[1]]) { cell.inp.value = GRID[p[0]][p[1]]; cell.el.classList.add("xw-revealed"); }
+      cell.el.classList.remove("xw-wrong");
+    });
+  }
+  function allCells() { var a = []; for (var r = 0; r < N; r++) for (var c = 0; c < N; c++) if (cells[r][c]) a.push([r, c]); return a; }
+
+  root.querySelector(".xw-buttons").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var act = b.dataset.act, w = word();
+    if (act === "check-word") { if (!w) return; var n = check(w.cells); msgEl.className = "xw-msg"; msgEl.textContent = n ? n + " square" + (n > 1 ? "s" : "") + " to fix in this word." : "So far so good."; }
+    if (act === "check-all") { var m = check(allCells()); msgEl.className = "xw-msg"; msgEl.textContent = m ? m + " square" + (m > 1 ? "s" : "") + " to fix." : "No mistakes so far."; }
+    if (act === "reveal-word" && w) { reveal(w.cells); update(); }
+    if (act === "reveal-all") { reveal(allCells()); update(); }
+    if (act === "clear") {
+      allCells().forEach(function (p) { var cell = cells[p[0]][p[1]]; cell.inp.value = ""; cell.el.classList.remove("xw-wrong", "xw-revealed"); });
+      update();
+    }
+    if (pos) cells[pos[0]][pos[1]].inp.focus({ preventScroll: true });
+  });
+
+  // Start on 6 Across without stealing focus from the host page
+  pos = [0, 1]; dir = "A"; paint();
+})();
+</script>
+<!-- ===== WFIT Crossword: end of embeddable block ===== -->
+
+</body>
+</html>
